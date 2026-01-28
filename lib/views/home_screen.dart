@@ -5,17 +5,35 @@ import '../controllers/movie_controller.dart';
 import '../models/movie.dart';
 import 'movie_detail.dart';
 
-class HomeScreen extends StatelessWidget {
-  HomeScreen({super.key});
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
 
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
   final MovieController movieController = MovieController();
+  late Future<List<Movie>> moviesFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    moviesFuture = movieController.fetchTrendingMovies();
+  }
+
+  Future<void> refreshMovies() async {
+    setState(() {
+      moviesFuture = movieController.fetchTrendingMovies();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text("Trending Movies")),
       body: FutureBuilder(
-        future: movieController.fetchTrendingMovies(),
+        future: moviesFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return Center(child: CircularProgressIndicator());
@@ -27,28 +45,31 @@ class HomeScreen extends StatelessWidget {
 
           List<Movie> movies = snapshot.data ?? [];
 
-          return ListView.builder(
-            itemCount: movies.length,
-            itemBuilder: (context, index) {
-              Movie movie = movies[index];
+          return RefreshIndicator(
+            onRefresh: refreshMovies,
+            child: ListView.builder(
+              itemCount: movies.length,
+              itemBuilder: (context, index) {
+                Movie movie = movies[index];
 
-              return ListTile(
-                leading: Image.network(
-                  ApiConstants.imageUrl + movie.poster,
-                  width: 50,
-                ),
-                title: Text(movie.title),
-                subtitle: Text("rating: ${movie.rating}"),
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => MovieDetail(movie: movie),
-                    ),
-                  );
-                },
-              );
-            },
+                return ListTile(
+                  leading: Image.network(
+                    ApiConstants.imageUrl + movie.poster,
+                    width: 50,
+                  ),
+                  title: Text(movie.title),
+                  subtitle: Text("rating: ${movie.rating}"),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => MovieDetail(movie: movie),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
           );
         },
       ),
